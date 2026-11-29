@@ -15,8 +15,7 @@ Native Git 2.25 or newer is required.
 ### Homebrew
 
 ```bash
-brew tap hasansino/commit
-brew install commit
+brew trust --cask hasansino/commit/commit && brew install --cask hasansino/commit/commit
 ```
 
 ### Go
