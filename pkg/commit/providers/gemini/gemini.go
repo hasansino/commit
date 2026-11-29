@@ -17,6 +17,11 @@ const (
 	defaultModel     = "gemini-3.5-flash-lite"
 	defaultMaxTokens = 4096
 	defaultTimeout   = 10 * time.Second
+
+	// apiVersion pins the Gemini Developer API version. genai v1.78.0 changed
+	// the SDK default from v1beta to v1, which lacks the *-latest aliases and
+	// preview models that users may select through GEMINI_MODEL.
+	apiVersion = "v1beta"
 )
 
 type Gemini struct {
@@ -58,8 +63,9 @@ func (p *Gemini) Ask(ctx context.Context, prompt string) ([]string, error) {
 			Timeout: p.timeout,
 		}
 		client, err := genai.NewClient(ctx, &genai.ClientConfig{
-			APIKey:     p.apiKey,
-			HTTPClient: httpClient,
+			APIKey:      p.apiKey,
+			HTTPClient:  httpClient,
+			HTTPOptions: genai.HTTPOptions{APIVersion: apiVersion},
 		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to create genai client: %w", err)

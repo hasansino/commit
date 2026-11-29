@@ -102,11 +102,11 @@ not supported for these command-line selectors. This is similar to gitignore pat
 Cloud providers require the corresponding API key:
 
 - ANTHROPIC_API_KEY
-- ANTHROPIC_MODEL (optional, defaults to "claude-haiku-4-5")
+- ANTHROPIC_MODEL (optional, defaults to "claude-haiku-5-5")
 - OPENAI_API_KEY
-- OPENAI_MODEL (optional, defaults to "gpt-4o-mini")
+- OPENAI_MODEL (optional, defaults to "gpt-6-luna")
 - GEMINI_API_KEY
-- GEMINI_MODEL (optional, defaults to "gemini-2.5-flash-lite")
+- GEMINI_MODEL (optional, defaults to "gemini-3.5-flash-lite")
 
 ### Local GGUF model provider
 
@@ -119,8 +119,9 @@ commit --providers=local
 
 Large diffs may need a longer inference timeout, for example `--timeout=2m`.
 
-On first use, `commit` downloads official
-[Qwen3-0.6B Q8_0 GGUF](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF).
+On first use, `commit` downloads the
+[Qwen3.5-0.8B Q8_0 GGUF](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF)
+published by ggml-org.
 
 Local provider environment variables:
 
