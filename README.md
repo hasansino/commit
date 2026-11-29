@@ -89,6 +89,13 @@ index remains untouched while providers and the interactive UI run, then is sync
 only after native `git commit` succeeds. Dry runs, cancellation, and pre-commit failures
 remove the private index without publishing its contents.
 
+Two kinds of commits skip AI providers and use a fixed message, which still goes
+through the interactive UI (or `--auto`) and Jira task detection:
+
+- The first commit on a branch without history: `chore(git): initial commit`
+- Concluding a merge after all conflicts are resolved:
+  `chore(git): resolve conflicts with upstream branch`
+
 `--include-only` and `--exclude` values are positive selectors and do not receive
 implicit wildcards. A literal such as `log` matches a complete file or directory
 name, not `dialog.go`; use an explicit wildcard such as `*log*` when substring

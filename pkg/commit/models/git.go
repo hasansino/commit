@@ -62,6 +62,12 @@ func (s *StagingSessionState) IsMerge() bool {
 	return s != nil && len(s.MergeHeads) != 0
 }
 
+// IsInitial reports whether the session creates the first commit of an unborn
+// branch. A captured HEAD always has a name; an unborn one has no commit hash.
+func (s *StagingSessionState) IsInitial() bool {
+	return s != nil && s.ExpectedHead.Name != "" && s.ExpectedHead.Hash == ""
+}
+
 // CommitResult identifies the commit created by native Git and records its
 // final message after commit-msg hooks have run.
 type CommitResult struct {

@@ -74,6 +74,8 @@ const (
 	ManualInputTemplate = "feat(scope): describe your change"
 	FooterHelp          = "Press 1-5 to toggle options"
 	ProviderManual      = "manual"
+	// ProviderBuiltin labels a fixed message chosen without asking AI providers.
+	ProviderBuiltin = "builtin"
 )
 
 // Unicode Characters

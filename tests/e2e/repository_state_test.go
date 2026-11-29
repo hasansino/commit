@@ -145,20 +145,17 @@ var _ = Describe("Repository state isolation", func() {
 		repository.write("first.txt", "first commit\n")
 		indexPath := repository.gitPath("index")
 		Expect(indexPath).NotTo(BeAnExistingFile())
-		session, api, release := startCLIWithPausedProvider(ctx, repository)
+		// The first commit skips AI providers, so pause in the native commit hook.
+		// Git has rewritten the private index there with its own permissions; the
+		// pre-commit permissions are covered by the dry-run staging test.
+		session, release := startCLIAtHook(ctx, repository, "pre-commit")
 		Expect(indexPath).NotTo(BeAnExistingFile())
-		files := privateStagingFiles(repository)
-		Expect(files).To(HaveLen(1))
-		if runtime.GOOS != "windows" {
-			info, err := os.Stat(files[0])
-			Expect(err).NotTo(HaveOccurred())
-			Expect(info.Mode().Perm()).To(Equal(os.FileMode(0o600)))
-		}
-		Expect(api.requestsFor(providerOpenAI)[0].Prompt).To(ContainSubstring("+first commit"))
+		Expect(privateStagingFiles(repository)).To(HaveLen(1))
 		release()
 		result := resultFromSession(ctx, session, commandTimeout)
 		Expect(result.ExitCode).To(Equal(0), result.Output())
 		Expect(repository.commitCount()).To(Equal("1"))
+		Expect(repository.git("show", "--format=", "--name-only", "HEAD")).To(Equal("first.txt\n"))
 		Expect(repository.cachedDiff()).To(BeEmpty())
 		expectNoStagingArtifacts(repository)
 	})

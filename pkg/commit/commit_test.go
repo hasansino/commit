@@ -664,6 +664,33 @@ func TestService_Execute(t *testing.T) {
 			wantErr: false,
 		},
 		{
+			name: "initial commit is created without asking AI providers",
+			settings: &Settings{
+				Timeout: 30 * time.Second,
+				Auto:    true,
+			},
+			aiAdapter: &simpleTestAdapter{
+				hasProviders: true,
+				genErr:       errors.New("AI providers must not be asked"),
+			},
+			setupMocks: func(git *mocks.MockgitOperationsAccessor) {
+				git.EXPECT().IsGitRepository(gomock.Any()).Return(true)
+				git.EXPECT().GetRepoState(gomock.Any()).Return(RepoStateNormal, nil)
+				git.EXPECT().HasConflicts(gomock.Any()).Return(false, []string{}, nil)
+				session := &models.StagingSessionState{
+					Files:        []string{"file.go"},
+					ExpectedHead: models.HeadSnapshot{Name: "refs/heads/main"},
+				}
+				git.EXPECT().BeginStaging(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+					Return(session, nil)
+				git.EXPECT().FinishStaging(session).Return(nil)
+				git.EXPECT().GetCurrentBranch(gomock.Any()).Return("main", nil)
+				git.EXPECT().CreateCommit(gomock.Any(), session, initialCommitMessage).
+					Return(models.CommitResult{Message: initialCommitMessage}, nil)
+			},
+			wantErr: false,
+		},
+		{
 			name: "resolved merge without tree changes is still committed",
 			settings: &Settings{
 				Timeout: 30 * time.Second,

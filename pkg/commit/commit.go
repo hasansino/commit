@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	defaultRepoPath       = "."
-	mergeSuggestionSource = "merge"
-	mergeCommitMessage    = "chore(git): resolve conflicts with upstream branch"
+	defaultRepoPath      = "."
+	mergeCommitMessage   = "chore(git): resolve conflicts with upstream branch"
+	initialCommitMessage = "chore(git): initial commit"
 )
 
 type Service struct {
@@ -170,10 +170,14 @@ func (s *Service) Execute(ctx context.Context) (retErr error) {
 	}
 
 	var messages map[string]string
-	if merging {
+	switch {
+	case merging:
 		s.logger.InfoContext(ctx, "Concluding merge, AI providers are not used")
-		messages = map[string]string{mergeSuggestionSource: mergeCommitMessage}
-	} else {
+		messages = map[string]string{ui.ProviderBuiltin: mergeCommitMessage}
+	case staging.IsInitial():
+		s.logger.InfoContext(ctx, "Creating initial commit, AI providers are not used")
+		messages = map[string]string{ui.ProviderBuiltin: initialCommitMessage}
+	default:
 		messages, err = s.suggestCommitMessages(ctx, staging, branch)
 		if err != nil {
 			return err

@@ -312,20 +312,38 @@ var _ = Describe("Staging and commit behavior", func() {
 		Expect(repository.status()).To(BeEmpty())
 	})
 
-	It("creates the first commit on an unborn branch", func(ctx SpecContext) {
+	It("creates the first commit on an unborn branch without asking AI providers", func(ctx SpecContext) {
 		repository := newUnbornRepository()
 		repository.write("first.txt", "first commit\n")
 		api := newFakeAI()
-		api.setReply(providerOpenAI, apiReply{Message: "feat: create repository history"})
 		options := openAIOptions(api)
 		options.GlobalConfig = repository.GlobalConfig
 
 		result := runCLI(ctx, repository.Path, options, "--auto", "--providers=openai")
 
-		Expect(result.ExitCode).To(Equal(0))
+		Expect(result.ExitCode).To(Equal(0), result.Output())
+		Expect(api.requestsFor(providerOpenAI)).To(BeEmpty())
 		Expect(repository.commitCount()).To(Equal("1"))
-		Expect(repository.commitMessage()).To(Equal("feat: create repository history"))
+		Expect(repository.commitMessage()).To(Equal("chore(git): initial commit"))
 		Expect(repository.git("show", "--format=", "--name-only", "HEAD")).To(Equal("first.txt\n"))
+	})
+
+	It("creates a root commit when an unborn branch keeps its HEAD reflog", func(ctx SpecContext) {
+		repository := newRepository()
+		// Deleting the only branch leaves HEAD unborn while .git/logs/HEAD survives,
+		// so Git reports the reflog as existing but cannot show it.
+		repository.git("update-ref", "-d", "HEAD")
+		repository.write("first.txt", "first commit\n")
+
+		result := runCLI(ctx, repository.Path, repositoryOptions(repository), "--auto", "--providers=openai")
+
+		Expect(result.ExitCode).To(Equal(0), result.Output())
+		Expect(repository.commitCount()).To(Equal("1"))
+		Expect(repository.commitMessage()).To(Equal("chore(git): initial commit"))
+		Expect(repository.git("show", "-s", "--format=%P", "HEAD")).To(Equal("\n"))
+		Expect(repository.git("reflog", "-2", "--format=%H", "HEAD")).To(
+			Equal(repository.head() + "\n" + repository.InitialHead + "\n"),
+		)
 	})
 
 	It("handles filenames that look like command options", func(ctx SpecContext) {

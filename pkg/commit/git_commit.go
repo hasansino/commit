@@ -159,7 +159,7 @@ func (g *gitOperations) CreateCommit(
 		state.Closed = true
 		return models.CommitResult{}, fmt.Errorf("failed to seed git index recovery lock: %w", err)
 	}
-	headReflogBefore, err := g.nativeReflogSnapshot(ctx, "HEAD", 1)
+	headReflogBefore, headReflogReadable, err := g.headReflogBeforeCommit(ctx, state.ExpectedHead)
 	if err != nil {
 		state.Phase = models.StagingSessionFailed
 		state.Closed = true
@@ -251,7 +251,11 @@ func (g *gitOperations) CreateCommit(
 	headReflogAfter, identityErr := g.nativeReflogSnapshot(reconcileContext, "HEAD", 2)
 	createdHash := ""
 	if identityErr == nil {
-		createdHash, identityErr = nativeSingleReflogAdvance(headReflogBefore, headReflogAfter)
+		if headReflogReadable {
+			createdHash, identityErr = nativeSingleReflogAdvance(headReflogBefore, headReflogAfter)
+		} else {
+			createdHash, identityErr = nativeNewestReflogEntry(headReflogAfter)
+		}
 	}
 	if identityErr != nil || createdHash != currentHead.Hash {
 		if identityErr == nil {
@@ -366,15 +370,46 @@ func (g *gitOperations) CreateCommit(
 	return result, nil
 }
 
+// headReflogBeforeCommit snapshots the newest HEAD reflog entry before a native
+// commit. It reports false when HEAD is unborn but its reflog survives, for
+// example after `git update-ref -d HEAD` removed the only branch. Git cannot
+// show the reflog of an unresolvable ref, and its surviving entries predate the
+// root commit about to be created.
+func (g *gitOperations) headReflogBeforeCommit(
+	ctx context.Context,
+	expected models.HeadSnapshot,
+) ([]string, bool, error) {
+	if expected.Hash != "" {
+		entries, err := g.nativeReflogSnapshot(ctx, "HEAD", 1)
+		if err != nil {
+			return nil, false, err
+		}
+		return entries, true, nil
+	}
+	exists, err := g.reflogExists(ctx, "HEAD")
+	if err != nil {
+		return nil, false, err
+	}
+	return nil, !exists, nil
+}
+
+func (g *gitOperations) reflogExists(ctx context.Context, ref string) (bool, error) {
+	if _, err := g.runGit(ctx, "", nil, "reflog", "exists", ref); err != nil {
+		if gitCommandExitedWith(err, 1) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
 func (g *gitOperations) nativeReflogSnapshot(
 	ctx context.Context,
 	ref string,
 	maxCount int,
 ) ([]string, error) {
-	if _, err := g.runGit(ctx, "", nil, "reflog", "exists", ref); err != nil {
-		if gitCommandExitedWith(err, 1) {
-			return nil, nil
-		}
+	exists, err := g.reflogExists(ctx, ref)
+	if err != nil || !exists {
 		return nil, err
 	}
 	newestOutput, err := g.runGit(
@@ -413,6 +448,15 @@ func nativeSingleReflogAdvance(before, after []string) (string, error) {
 		)
 	}
 	return "", fmt.Errorf("HEAD reflog changed outside the expected native commit entry")
+}
+
+// nativeNewestReflogEntry returns the commit recorded by the newest reflog
+// entry when no snapshot preceded the native commit.
+func nativeNewestReflogEntry(after []string) (string, error) {
+	if len(after) == 0 {
+		return "", fmt.Errorf("HEAD reflog has no native commit entry")
+	}
+	return after[0], nil
 }
 
 func (g *gitOperations) requireCommitRecovery(
