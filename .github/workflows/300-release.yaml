@@ -236,6 +236,6 @@ jobs:
             echo "[GitHub release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$RELEASE_VERSION)"
             if [ "$IS_PRERELEASE" = 'false' ]; then
               echo '[Homebrew tap](https://github.com/hasansino/homebrew-commit)'
-              echo 'Install with: brew install --cask hasansino/commit/commit'
+              echo 'Install with: brew trust --cask hasansino/commit/commit && brew install --cask hasansino/commit/commit'
             fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -15,8 +15,7 @@ Native Git 2.25 or newer is required.
 ### Homebrew
 
 ```bash
-brew tap hasansino/commit
-brew install commit
+brew trust --cask hasansino/commit/commit && brew install --cask hasansino/commit/commit
 ```
 
 ### Go
@@ -107,6 +106,34 @@ Cloud providers require the corresponding API key:
 - OPENAI_MODEL (optional, defaults to "gpt-6-luna")
 - GEMINI_API_KEY
 - GEMINI_MODEL (optional, defaults to "gemini-3.5-flash-lite")
+
+### Free usage with Gemini API
+
+The Gemini API has a free tier, so you can use `commit` without paying for an
+API subscription:
+
+1. Sign in to [Google AI Studio](https://aistudio.google.com/apikey) with a
+   Google account and create an API key. No credit card is required.
+2. Export the key and limit `commit` to the Gemini provider:
+
+   ```bash
+   export GEMINI_API_KEY="your-api-key"
+   export COMMIT_PROVIDERS=gemini
+   commit
+   ```
+
+Notes:
+
+- Free-tier quotas are limited per minute and per day and differ by model. See
+  [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+  for current values. If a request fails with HTTP 429, wait for the quota to
+  reset or set `GEMINI_MODEL` to another model that has free quota.
+- Free-tier responses can be slower; increase `--timeout` (for example
+  `--timeout=15s`) if requests time out.
+- On the free tier, Google may use submitted content, including your diffs, to
+  improve its products. Review the
+  [Gemini API terms](https://ai.google.dev/gemini-api/terms) before using it with
+  private code.
 
 ### Local GGUF model provider
 
