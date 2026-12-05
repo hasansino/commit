@@ -149,7 +149,7 @@ suggestion is labelled with its provider and model. Slower models may need a lon
 `provider:model` instead.
 
 The local provider does not take a model in this form: `local:<model>` is rejected.
-Set `LOCAL_MODEL` instead, as described in
+Set `COMMIT_LOCAL_MODEL` instead, as described in
 [Local GGUF model provider](#local-gguf-model-provider).
 
 ### Free usage with Gemini API
@@ -198,26 +198,26 @@ commit --providers=local,gemini:gemini-3.8-flash
 
 #### Model
 
-- Without `LOCAL_MODEL`, `commit` downloads the
+- Without `COMMIT_LOCAL_MODEL`, `commit` downloads the
   [Qwen3.5-0.8B Q8_0 GGUF](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF)
   published by ggml-org on first use. The download is pinned to a fixed revision
   and checked against a built-in SHA-256 checksum.
-- `LOCAL_MODEL` selects another model: the path of an existing GGUF file or an
-  HTTP(S) URL to download one from. A relative path is resolved against the
-  directory `commit` runs in.
+- `COMMIT_LOCAL_MODEL` selects another model: the path of an existing GGUF file
+  or an HTTP(S) URL to download one from. A relative path is resolved against
+  the directory `commit` runs in.
 - One local model can be used per run. `local:<model>` in `--providers` is
-  rejected; set `LOCAL_MODEL` instead.
-- `LOCAL_MODEL_SHA256` checks the model against an expected SHA-256 checksum.
-  Set it for a downloaded model: without it, a cached file with the same file
-  name is reused without verification.
+  rejected; set `COMMIT_LOCAL_MODEL` instead.
+- `COMMIT_LOCAL_MODEL_SHA256` checks the model against an expected SHA-256
+  checksum. Set it for a downloaded model: without it, a cached file with the
+  same file name is reused without verification.
 
 #### Downloads and cache
 
-- Downloaded models are stored in `LOCAL_MODEL_CACHE_DIR`, by default
+- Downloaded models are stored in `COMMIT_LOCAL_MODEL_CACHE_DIR`, by default
   `commit/models` in the user cache directory (`~/Library/Caches` on macOS,
   `~/.cache` on Linux, `%LocalAppData%` on Windows). A file is named after the
   last segment of its URL path and is downloaded only once.
-- `HF_TOKEN` authenticates downloads of private models. It is sent only to
+- `COMMIT_HF_TOKEN` authenticates downloads of private models. It is sent only to
   `huggingface.co` hosts.
 - Inference runs offline; the network is used only to download the model.
 
@@ -228,14 +228,18 @@ counted. Large diffs may need a longer timeout, for example `--timeout=2m`.
 
 #### Environment variables
 
-| Variable                | Purpose                                                  | Default                          |
-| ----------------------- | -------------------------------------------------------- | -------------------------------- |
-| `LOCAL_MODEL`           | GGUF file path or HTTP(S) URL                            | Qwen3.5-0.8B Q8_0 download       |
-| `LOCAL_MODEL_SHA256`    | Expected SHA-256 checksum of the model                   | Built-in for the default model   |
-| `LOCAL_MODEL_CACHE_DIR` | Download cache directory                                 | `<user cache dir>/commit/models` |
-| `LOCAL_CONTEXT_SIZE`    | Context window in tokens; must exceed `LOCAL_MAX_TOKENS` | `32768`                          |
-| `LOCAL_MAX_TOKENS`      | Maximum generated tokens                                 | `64`                             |
-| `HF_TOKEN`              | Hugging Face token for a private `LOCAL_MODEL` URL       | none                             |
+| Variable                       | Purpose                                                         | Default                          |
+| ------------------------------ | --------------------------------------------------------------- | -------------------------------- |
+| `COMMIT_LOCAL_MODEL`           | GGUF file path or HTTP(S) URL                                   | Qwen3.5-0.8B Q8_0 download       |
+| `COMMIT_LOCAL_MODEL_SHA256`    | Expected SHA-256 checksum of the model                          | Built-in for the default model   |
+| `COMMIT_LOCAL_MODEL_CACHE_DIR` | Download cache directory                                        | `<user cache dir>/commit/models` |
+| `COMMIT_LOCAL_CONTEXT_SIZE`    | Context window in tokens; must exceed `COMMIT_LOCAL_MAX_TOKENS` | `32768`                          |
+| `COMMIT_LOCAL_MAX_TOKENS`      | Maximum generated tokens                                        | `64`                             |
+| `COMMIT_HF_TOKEN`              | Hugging Face token for a private `COMMIT_LOCAL_MODEL` URL       | none                             |
+
+The unprefixed `LOCAL_MODEL`, `LOCAL_MODEL_SHA256`, `LOCAL_MODEL_CACHE_DIR`,
+`LOCAL_CONTEXT_SIZE`, `LOCAL_MAX_TOKENS` and `HF_TOKEN` are no longer read; use
+the `COMMIT_` names above.
 
 ### Custom prompt
 

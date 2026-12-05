@@ -18,11 +18,11 @@ import (
 )
 
 func TestNewLocalDefaults(t *testing.T) {
-	t.Setenv("LOCAL_MODEL", "")
-	t.Setenv("LOCAL_MODEL_SHA256", "")
-	t.Setenv("LOCAL_MODEL_CACHE_DIR", "")
-	t.Setenv("LOCAL_CONTEXT_SIZE", "")
-	t.Setenv("LOCAL_MAX_TOKENS", "")
+	t.Setenv("COMMIT_LOCAL_MODEL", "")
+	t.Setenv("COMMIT_LOCAL_MODEL_SHA256", "")
+	t.Setenv("COMMIT_LOCAL_MODEL_CACHE_DIR", "")
+	t.Setenv("COMMIT_LOCAL_CONTEXT_SIZE", "")
+	t.Setenv("COMMIT_LOCAL_MAX_TOKENS", "")
 
 	provider := NewLocal(nil)
 
@@ -54,8 +54,8 @@ func TestLocalAskUsesConfiguredModelFile(t *testing.T) {
 	if err := os.WriteFile(modelPath, []byte("GGUFtest-model"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("LOCAL_MODEL", modelPath)
-	t.Setenv("LOCAL_MODEL_SHA256", "")
+	t.Setenv("COMMIT_LOCAL_MODEL", modelPath)
+	t.Setenv("COMMIT_LOCAL_MODEL_SHA256", "")
 
 	provider := NewLocal(slog.New(slog.DiscardHandler))
 	provider.lookPath = func(name string) (string, error) {
@@ -101,7 +101,7 @@ func TestLocalAskUsesConfiguredModelFile(t *testing.T) {
 }
 
 func TestLocalDownloadsVerifiesAndCachesModel(t *testing.T) {
-	t.Setenv("HF_TOKEN", "must-not-leak-to-custom-host")
+	t.Setenv("COMMIT_HF_TOKEN", "must-not-leak-to-custom-host")
 	modelData := []byte("GGUFdownloaded-model")
 	checksum := sha256.Sum256(modelData)
 	var requestCount atomic.Int32
@@ -251,8 +251,8 @@ func TestLocalRejectsChecksumMismatch(t *testing.T) {
 }
 
 func TestLocalRejectsInvalidGenerationSettings(t *testing.T) {
-	t.Setenv("LOCAL_CONTEXT_SIZE", "128")
-	t.Setenv("LOCAL_MAX_TOKENS", "128")
+	t.Setenv("COMMIT_LOCAL_CONTEXT_SIZE", "128")
+	t.Setenv("COMMIT_LOCAL_MAX_TOKENS", "128")
 
 	provider := NewLocal(slog.New(slog.DiscardHandler))
 	_, err := provider.Ask(context.Background(), "prompt")
@@ -262,19 +262,19 @@ func TestLocalRejectsInvalidGenerationSettings(t *testing.T) {
 }
 
 func TestLocalContextSizeBounds(t *testing.T) {
-	t.Setenv("LOCAL_MAX_TOKENS", "64")
+	t.Setenv("COMMIT_LOCAL_MAX_TOKENS", "64")
 	t.Run("maximum representable size", func(t *testing.T) {
-		t.Setenv("LOCAL_CONTEXT_SIZE", "4294967295")
+		t.Setenv("COMMIT_LOCAL_CONTEXT_SIZE", "4294967295")
 		provider := NewLocal(nil)
 		if provider.configErr != nil || provider.contextSize != 4294967295 {
 			t.Fatalf("context size = %d, error = %v", provider.contextSize, provider.configErr)
 		}
 	})
 	t.Run("overflow rejected before inference", func(t *testing.T) {
-		t.Setenv("LOCAL_CONTEXT_SIZE", "4294967296")
+		t.Setenv("COMMIT_LOCAL_CONTEXT_SIZE", "4294967296")
 		provider := NewLocal(nil)
 		_, err := provider.Ask(context.Background(), "prompt")
-		if err == nil || !strings.Contains(err.Error(), "LOCAL_CONTEXT_SIZE") {
+		if err == nil || !strings.Contains(err.Error(), "COMMIT_LOCAL_CONTEXT_SIZE") {
 			t.Fatalf("Ask() error = %v, want context size validation error", err)
 		}
 	})

@@ -57,8 +57,8 @@ func NewLocal(logger *slog.Logger) *Local {
 		logger = slog.New(slog.DiscardHandler)
 	}
 
-	modelSource := strings.TrimSpace(os.Getenv("LOCAL_MODEL"))
-	expectedSHA256 := strings.TrimSpace(os.Getenv("LOCAL_MODEL_SHA256"))
+	modelSource := strings.TrimSpace(os.Getenv("COMMIT_LOCAL_MODEL"))
+	expectedSHA256 := strings.TrimSpace(os.Getenv("COMMIT_LOCAL_MODEL_SHA256"))
 	if modelSource == "" {
 		modelSource = defaultModelURL
 		if expectedSHA256 == "" {
@@ -66,21 +66,21 @@ func NewLocal(logger *slog.Logger) *Local {
 		}
 	}
 
-	cacheDir := strings.TrimSpace(os.Getenv("LOCAL_MODEL_CACHE_DIR"))
+	cacheDir := strings.TrimSpace(os.Getenv("COMMIT_LOCAL_MODEL_CACHE_DIR"))
 	if cacheDir == "" {
 		cacheDir = defaultCacheDir()
 	}
 
-	contextSize, contextErr := positiveIntEnv("LOCAL_CONTEXT_SIZE", defaultContextSize)
+	contextSize, contextErr := positiveIntEnv("COMMIT_LOCAL_CONTEXT_SIZE", defaultContextSize)
 	// Convert only inside the range check, so the uint32 conversion cannot truncate.
 	var contextSize32 uint32
 	if contextSize >= 0 && contextSize <= math.MaxUint32 {
 		contextSize32 = uint32(contextSize)
 	} else {
-		contextErr = fmt.Errorf("LOCAL_CONTEXT_SIZE must fit in an unsigned 32-bit integer")
+		contextErr = fmt.Errorf("COMMIT_LOCAL_CONTEXT_SIZE must fit in an unsigned 32-bit integer")
 		contextSize = 0
 	}
-	maxTokens, maxTokensErr := positiveIntEnv("LOCAL_MAX_TOKENS", defaultMaxTokens)
+	maxTokens, maxTokensErr := positiveIntEnv("COMMIT_LOCAL_MAX_TOKENS", defaultMaxTokens)
 
 	provider := &Local{
 		logger:         logger,
@@ -100,7 +100,7 @@ func NewLocal(logger *slog.Logger) *Local {
 		provider.configErr = maxTokensErr
 	} else if maxTokens >= contextSize {
 		provider.configErr = fmt.Errorf(
-			"LOCAL_MAX_TOKENS (%d) must be smaller than LOCAL_CONTEXT_SIZE (%d)",
+			"COMMIT_LOCAL_MAX_TOKENS (%d) must be smaller than COMMIT_LOCAL_CONTEXT_SIZE (%d)",
 			maxTokens,
 			contextSize,
 		)

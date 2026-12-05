@@ -76,7 +76,7 @@ func normalizeProviders(requested []string) ([]string, error) {
 		case name == "" || model == "":
 			return nil, fmt.Errorf("invalid provider: %q (must be provider or provider:model)", entry)
 		case name == local.ProviderName:
-			return nil, fmt.Errorf("invalid provider: %q (set LOCAL_MODEL to choose a local model)", entry)
+			return nil, fmt.Errorf("invalid provider: %q (set COMMIT_LOCAL_MODEL to choose a local model)", entry)
 		default:
 			providers = append(providers, name+":"+model)
 		}

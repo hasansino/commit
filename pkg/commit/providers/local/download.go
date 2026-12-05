@@ -78,7 +78,7 @@ func (p *Local) downloadModel(ctx context.Context) (string, error) {
 	}
 	request.Header.Set("Accept", "application/octet-stream")
 	request.Header.Set("User-Agent", "commit-local-provider")
-	if token := strings.TrimSpace(os.Getenv("HF_TOKEN")); token != "" &&
+	if token := strings.TrimSpace(os.Getenv("COMMIT_HF_TOKEN")); token != "" &&
 		isHuggingFaceHost(modelURL.Hostname()) {
 		request.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -365,7 +365,7 @@ func validateChecksum(checksum string) error {
 	}
 	decoded, err := hex.DecodeString(checksum)
 	if err != nil || len(decoded) != sha256.Size {
-		return fmt.Errorf("LOCAL_MODEL_SHA256 must be a 64-character SHA-256 checksum")
+		return fmt.Errorf("COMMIT_LOCAL_MODEL_SHA256 must be a 64-character SHA-256 checksum")
 	}
 	return nil
 }
