@@ -20,7 +20,7 @@ const (
 
 	// apiVersion pins the Gemini Developer API version. genai v1.78.0 changed
 	// the SDK default from v1beta to v1, which lacks the *-latest aliases and
-	// preview models that users may select through GEMINI_MODEL.
+	// preview models that users may select as gemini:<model>.
 	apiVersion = "v1beta"
 )
 
@@ -33,12 +33,10 @@ type Gemini struct {
 }
 
 // NewGemini creates a provider for the given model. An empty model selects
-// GEMINI_MODEL or the built-in default.
+// the built-in default.
 func NewGemini(model string) *Gemini {
 	name := ProviderName
-	if model == "" {
-		model = os.Getenv("GEMINI_MODEL")
-	} else {
+	if model != "" {
 		name += ":" + model
 	}
 	return &Gemini{

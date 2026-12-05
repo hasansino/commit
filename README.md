@@ -114,26 +114,43 @@ not supported for these command-line selectors. This is similar to gitignore pat
 
 ## Configuration
 
-Cloud providers require the corresponding API key:
+### Providers
 
-- ANTHROPIC_API_KEY
-- ANTHROPIC_MODEL (optional, defaults to "claude-haiku-5-5")
-- OPENAI_API_KEY
-- OPENAI_MODEL (optional, defaults to "gpt-6-luna")
-- GEMINI_API_KEY
-- GEMINI_MODEL (optional, defaults to "gemini-3.5-flash-lite")
+`--providers` (or `COMMIT_PROVIDERS`) is a comma-separated list of providers to ask.
+By default `commit` asks `claude`, `openai` and `gemini`; `local` runs only when listed.
 
-### Multiple models
+| Provider | Required variable                                        | Default model           |
+| -------- | -------------------------------------------------------- | ----------------------- |
+| `claude` | `ANTHROPIC_API_KEY`                                      | `claude-haiku-5-5`      |
+| `openai` | `OPENAI_API_KEY`                                         | `gpt-6-luna`            |
+| `gemini` | `GEMINI_API_KEY`                                         | `gemini-3.5-flash-lite` |
+| `local`  | none, see [Local GGUF model](#local-gguf-model-provider) | Qwen3.5-0.8B Q8_0       |
 
-Add a model to a cloud provider as `provider:model`. Repeat the provider to get a
-suggestion from each model:
+A cloud provider without its API key is skipped.
+
+### Choosing models
+
+Choose a cloud provider's model by appending it as `provider:model`. A provider
+without a model uses its default model. Repeat a provider to get a suggestion from
+each model:
 
 ```bash
 commit --providers=gemini:gemini-3.5-flash-lite,gemini:gemini-3.8-flash,claude
+
+# the same list from the environment
+export COMMIT_PROVIDERS=gemini:gemini-3.5-flash-lite,gemini:gemini-3.8-flash,claude
 ```
 
-A provider without a model uses its `*_MODEL` variable or the default. The list can
-also be set with `COMMIT_PROVIDERS`. Slower models may need a longer `--timeout`.
+Provider names are case-insensitive; model names are sent exactly as written. Each
+suggestion is labelled with its provider and model. Slower models may need a longer
+`--timeout`.
+
+`ANTHROPIC_MODEL`, `OPENAI_MODEL` and `GEMINI_MODEL` are no longer read; use
+`provider:model` instead.
+
+The local provider does not take a model in this form: `local:<model>` is rejected.
+Set `LOCAL_MODEL` instead, as described in
+[Local GGUF model provider](#local-gguf-model-provider).
 
 ### Free usage with Gemini API
 
@@ -155,7 +172,8 @@ Notes:
 - Free-tier quotas are limited per minute and per day and differ by model. See
   [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
   for current values. If a request fails with HTTP 429, wait for the quota to
-  reset or set `GEMINI_MODEL` to another model that has free quota.
+  reset or switch to another model that has free quota, for example
+  `COMMIT_PROVIDERS=gemini:<model>`.
 - Free-tier responses can be slower; increase `--timeout` (for example
   `--timeout=15s`) if requests time out.
 - On the free tier, Google may use submitted content, including your diffs, to
@@ -165,27 +183,59 @@ Notes:
 
 ### Local GGUF model provider
 
-The local provider runs the externally installed `llama-cli` executable. It
-must be available in `PATH`; `commit` does not install or manage `llama.cpp`.
+The local provider runs a GGUF model on your machine with the `llama-cli`
+executable from [llama.cpp](https://github.com/ggml-org/llama.cpp). It must be
+available in `PATH`; `commit` does not install or manage `llama.cpp`
+(macOS/Homebrew: `brew install llama.cpp`).
+
+The local provider is not in the default provider list. Select it on its own or
+together with cloud providers:
 
 ```bash
 commit --providers=local
+commit --providers=local,gemini:gemini-3.8-flash
 ```
 
-Large diffs may need a longer inference timeout, for example `--timeout=2m`.
+#### Model
 
-On first use, `commit` downloads the
-[Qwen3.5-0.8B Q8_0 GGUF](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF)
-published by ggml-org.
+- Without `LOCAL_MODEL`, `commit` downloads the
+  [Qwen3.5-0.8B Q8_0 GGUF](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF)
+  published by ggml-org on first use. The download is pinned to a fixed revision
+  and checked against a built-in SHA-256 checksum.
+- `LOCAL_MODEL` selects another model: the path of an existing GGUF file or an
+  HTTP(S) URL to download one from. A relative path is resolved against the
+  directory `commit` runs in.
+- One local model can be used per run. `local:<model>` in `--providers` is
+  rejected; set `LOCAL_MODEL` instead.
+- `LOCAL_MODEL_SHA256` checks the model against an expected SHA-256 checksum.
+  Set it for a downloaded model: without it, a cached file with the same file
+  name is reused without verification.
 
-Local provider environment variables:
+#### Downloads and cache
 
-- `LOCAL_MODEL`: existing GGUF path or HTTP(S) URL
-- `LOCAL_MODEL_SHA256`: expected checksum for a custom model
-- `LOCAL_MODEL_CACHE_DIR`: download cache override
-- `LOCAL_CONTEXT_SIZE`: context window in tokens (default `32768`)
-- `LOCAL_MAX_TOKENS`: maximum generated tokens (default `64`)
-- `HF_TOKEN`: optional Hugging Face token for a private `LOCAL_MODEL` URL
+- Downloaded models are stored in `LOCAL_MODEL_CACHE_DIR`, by default
+  `commit/models` in the user cache directory (`~/Library/Caches` on macOS,
+  `~/.cache` on Linux, `%LocalAppData%` on Windows). A file is named after the
+  last segment of its URL path and is downloaded only once.
+- `HF_TOKEN` authenticates downloads of private models. It is sent only to
+  `huggingface.co` hosts.
+- Inference runs offline; the network is used only to download the model.
+
+#### Timeout
+
+`--timeout` limits inference only; downloading and verifying the model are not
+counted. Large diffs may need a longer timeout, for example `--timeout=2m`.
+
+#### Environment variables
+
+| Variable                | Purpose                                                  | Default                          |
+| ----------------------- | -------------------------------------------------------- | -------------------------------- |
+| `LOCAL_MODEL`           | GGUF file path or HTTP(S) URL                            | Qwen3.5-0.8B Q8_0 download       |
+| `LOCAL_MODEL_SHA256`    | Expected SHA-256 checksum of the model                   | Built-in for the default model   |
+| `LOCAL_MODEL_CACHE_DIR` | Download cache directory                                 | `<user cache dir>/commit/models` |
+| `LOCAL_CONTEXT_SIZE`    | Context window in tokens; must exceed `LOCAL_MAX_TOKENS` | `32768`                          |
+| `LOCAL_MAX_TOKENS`      | Maximum generated tokens                                 | `64`                             |
+| `HF_TOKEN`              | Hugging Face token for a private `LOCAL_MODEL` URL       | none                             |
 
 ### Custom prompt
 

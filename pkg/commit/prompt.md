@@ -1,6 +1,6 @@
 # Goal
 
-Your task is to generate a concise commit message based on the provided git diff and branch information.
+Your task is to generate a commit message based on the provided git diff and branch information.
 
 # Requirements
 

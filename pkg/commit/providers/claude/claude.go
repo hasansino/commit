@@ -29,12 +29,10 @@ type Claude struct {
 }
 
 // NewClaude creates a provider for the given model. An empty model selects
-// ANTHROPIC_MODEL or the built-in default.
+// the built-in default.
 func NewClaude(model string) *Claude {
 	name := ProviderName
-	if model == "" {
-		model = os.Getenv("ANTHROPIC_MODEL")
-	} else {
+	if model != "" {
 		name += ":" + model
 	}
 	return &Claude{

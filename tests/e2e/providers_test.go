@@ -40,7 +40,8 @@ var _ = Describe("AI provider boundaries", func() {
 				options,
 				"--auto",
 				"--dry-run",
-				"--providers="+strings.ToUpper(expected.Name),
+				// The provider name is case-insensitive; the model name keeps its case.
+				"--providers="+strings.ToUpper(expected.Name)+":e2e-"+expected.Name+"-model",
 				"--prompt=provider prompt: {branch} | {files}",
 			)
 
@@ -80,8 +81,8 @@ var _ = Describe("AI provider boundaries", func() {
 		}),
 	)
 
-	DescribeTable("uses current defaults when model overrides are unset",
-		func(ctx SpecContext, expected providerExpectation, modelVariable string) {
+	DescribeTable("uses current defaults without a model and ignores legacy model variables",
+		func(ctx SpecContext, expected providerExpectation, legacyModelVariable string) {
 			repository := newRepository()
 			repository.append("tracked.txt", "default provider model\n")
 			api := newFakeAI()
@@ -89,7 +90,7 @@ var _ = Describe("AI provider boundaries", func() {
 				API:          api,
 				Providers:    []string{expected.Name},
 				GlobalConfig: repository.GlobalConfig,
-				Environment:  map[string]string{modelVariable: ""},
+				Environment:  map[string]string{legacyModelVariable: "legacy-model"},
 			}
 			result := runCLI(ctx, repository.Path, options, "--auto", "--dry-run", "--providers="+expected.Name)
 			Expect(result.ExitCode).To(Equal(0), result.Output())
@@ -97,6 +98,7 @@ var _ = Describe("AI provider boundaries", func() {
 			Expect(requests).To(HaveLen(1))
 			Expect(requests[0].Path).To(ContainSubstring(expected.Path))
 			Expect(string(requests[0].Body)).To(ContainSubstring(expected.BodyFragment))
+			Expect(requests[0].Path + string(requests[0].Body)).NotTo(ContainSubstring("legacy-model"))
 			switch expected.Name {
 			case providerOpenAI:
 				Expect(string(requests[0].Body)).To(ContainSubstring(`"reasoning_effort":"none"`))
@@ -399,11 +401,11 @@ var _ = Describe("Prompt construction", func() {
 			Expect(prompt).To(ContainSubstring(expected))
 			Expect(prompt).NotTo(ContainSubstring(unexpected))
 		},
-		Entry("single-line", "", "Use STRICTLY single-line commit message", "Prefer single-line commit message"),
+		Entry("single-line", "", "Use STRICTLY single-line commit message", "Use multi-line format"),
 		Entry(
 			"multi-line",
 			"--multi-line",
-			"Prefer single-line commit message",
+			"Use multi-line format",
 			"Use STRICTLY single-line commit message",
 		),
 	)

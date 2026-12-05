@@ -1,10 +1,10 @@
 # Format
 
-- Prefer single-line commit message, but use multi-line format when it significantly improves clarity
+- Use multi-line format: a summary line, a blank line, then a body of 2-5 bullet points
+- Use a single line only when the change is trivial and fully described by the summary
+    (for example a typo fix, a version bump, or a one-line config change)
 - Add scope in parentheses after the type
-- When changes affect multiple scopes (contexts, domains) use multi-line format, but do it conservatively
-- Format multi-line messages as given in the example
-- Never exceed 5 lines in the multi-line message + 1 line of summary, prefer less (2-3 lines)
+- Each bullet describes a distinct change or reason; do not repeat the summary
 - Use maximum 120 characters per line
 
 ## Example

@@ -35,12 +35,10 @@ type OpenAI struct {
 }
 
 // NewOpenAI creates a provider for the given model. An empty model selects
-// OPENAI_MODEL or the built-in default.
+// the built-in default.
 func NewOpenAI(model string) *OpenAI {
 	name := ProviderName
-	if model == "" {
-		model = os.Getenv("OPENAI_MODEL")
-	} else {
+	if model != "" {
 		name += ":" + model
 	}
 	return &OpenAI{
