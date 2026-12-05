@@ -35,6 +35,21 @@ func TestNewCommitCommandJiraDefaults(t *testing.T) {
 	}
 }
 
+func TestNewCommitCommandTimeoutDefault(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+
+	ctx := context.Background()
+	command := NewCommitCommand(ctx, cmdutil.NewFactory(ctx))
+	flag := command.Flags().Lookup("timeout")
+	if flag == nil {
+		t.Fatal("timeout flag not found")
+	}
+	if flag.DefValue != "10s" {
+		t.Errorf("timeout default = %q, want %q", flag.DefValue, "10s")
+	}
+}
+
 func TestNewCommitCommandProviderDefaults(t *testing.T) {
 	viper.Reset()
 	t.Cleanup(viper.Reset)

@@ -25,6 +25,7 @@ const (
 )
 
 type OpenAI struct {
+	name            string
 	apiKey          string
 	model           string
 	baseURL         string
@@ -33,17 +34,30 @@ type OpenAI struct {
 	unsafeAllowHTTP bool
 }
 
-func NewOpenAI() *OpenAI {
+// NewOpenAI creates a provider for the given model. An empty model selects
+// OPENAI_MODEL or the built-in default.
+func NewOpenAI(model string) *OpenAI {
+	name := ProviderName
+	if model == "" {
+		model = os.Getenv("OPENAI_MODEL")
+	} else {
+		name += ":" + model
+	}
 	return &OpenAI{
+		name:            name,
 		apiKey:          os.Getenv("OPENAI_API_KEY"),
-		model:           os.Getenv("OPENAI_MODEL"),
+		model:           model,
 		baseURL:         os.Getenv("OPENAI_BASE_URL"),
 		timeout:         defaultTimeout,
 		unsafeAllowHTTP: os.Getenv("OPENAI_UNSAFE_ALLOW_HTTP") == "1",
 	}
 }
 
-func (p *OpenAI) Name() string { return ProviderName }
+// Name returns the provider name, followed by the model when one was requested
+// explicitly, so that several models of one provider stay distinct.
+func (p *OpenAI) Name() string {
+	return p.name
+}
 
 func (p *OpenAI) IsAvailable() bool {
 	return p.apiKey != ""

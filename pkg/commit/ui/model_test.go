@@ -147,6 +147,28 @@ func TestModelManualTemplateCanBeEditedAndReset(t *testing.T) {
 	}
 }
 
+func TestBuildListItemsSortsAndLabelsSuggestions(t *testing.T) {
+	items := buildListItems(map[string]string{
+		"openai":         "feat: c",
+		"gemini:model-B": "feat: b",
+		"gemini:model-A": "feat: a",
+	})
+
+	want := []string{"GEMINI (model-A)", "GEMINI (model-B)", "OPENAI", ManualOptionTitle}
+	if len(items) != len(want) {
+		t.Fatalf("buildListItems() returned %d items, want %d", len(items), len(want))
+	}
+	for i, item := range items {
+		commit, ok := item.(CommitItem)
+		if !ok {
+			t.Fatalf("item %d is %T, want CommitItem", i, item)
+		}
+		if got := commit.Title(); got != want[i] {
+			t.Errorf("item %d title = %q, want %q", i, got, want[i])
+		}
+	}
+}
+
 func updateModelWithKey(t *testing.T, model Model, key tea.KeyMsg) (Model, tea.Cmd) {
 	t.Helper()
 

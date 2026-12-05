@@ -157,6 +157,55 @@ var _ = Describe("AI provider boundaries", func() {
 		}
 	})
 
+	DescribeTable("requests several models of one provider",
+		func(ctx SpecContext, provider string, fromEnvironment bool) {
+			repository := newRepository()
+			repository.append("tracked.txt", "several models\n")
+			api := newFakeAI()
+			options := runOptions{
+				API:          api,
+				Providers:    []string{provider},
+				GlobalConfig: repository.GlobalConfig,
+			}
+			models := provider + ":Model-A," + provider + ":model-b"
+			arguments := []string{"--auto", "--dry-run"}
+			if fromEnvironment {
+				options.Environment = map[string]string{"COMMIT_PROVIDERS": models}
+			} else {
+				arguments = append(arguments, "--providers="+models)
+			}
+
+			result := runCLI(ctx, repository.Path, options, arguments...)
+
+			Expect(result.ExitCode).To(Equal(0), result.Output())
+			requested := make([]string, 0, 2)
+			for _, request := range api.requestsFor(provider) {
+				// Gemini names the model in the URL, the other providers in the body.
+				requested = append(requested, request.Path+string(request.Body))
+			}
+			Expect(requested).To(ConsistOf(ContainSubstring("Model-A"), ContainSubstring("model-b")))
+		},
+		Entry("OpenAI", providerOpenAI, false),
+		Entry("Claude", providerClaude, false),
+		Entry("Gemini", providerGemini, false),
+		Entry("Gemini from the environment", providerGemini, true),
+	)
+
+	It("rejects a provider with an empty model", func(ctx SpecContext) {
+		repository := newRepository()
+		repository.append("tracked.txt", "empty model\n")
+		api := newFakeAI()
+		options := openAIOptions(api)
+		options.GlobalConfig = repository.GlobalConfig
+
+		result := runCLI(ctx, repository.Path, options, "--auto", "--providers=openai:")
+
+		Expect(result.ExitCode).To(Equal(1))
+		Expect(result.Output()).To(ContainSubstring("must be provider or provider:model"))
+		Expect(api.requestsFor(providerOpenAI)).To(BeEmpty())
+		Expect(repository.head()).To(Equal(repository.InitialHead))
+	})
+
 	It("continues when one of several providers fails", func(ctx SpecContext) {
 		repository := newRepository()
 		repository.append("tracked.txt", "partial provider success\n")

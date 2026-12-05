@@ -37,13 +37,14 @@ func newAIService(logger *slog.Logger, timeout time.Duration, requestedProviders
 
 	for _, requestedProvider := range requestedProviders {
 		var provider providerAccessor
-		switch strings.ToLower(strings.TrimSpace(requestedProvider)) {
+		name, model, _ := strings.Cut(strings.TrimSpace(requestedProvider), ":")
+		switch strings.ToLower(name) {
 		case openai.ProviderName:
-			provider = openai.NewOpenAI()
+			provider = openai.NewOpenAI(model)
 		case claude.ProviderName:
-			provider = claude.NewClaude()
+			provider = claude.NewClaude(model)
 		case gemini.ProviderName:
-			provider = gemini.NewGemini()
+			provider = gemini.NewGemini(model)
 		case local.ProviderName:
 			provider = local.NewLocal(logger)
 		}

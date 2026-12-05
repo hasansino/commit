@@ -21,22 +21,34 @@ const (
 )
 
 type Claude struct {
+	name    string
 	apiKey  string
 	model   string
 	client  *anthropic.Client
 	timeout time.Duration
 }
 
-func NewClaude() *Claude {
+// NewClaude creates a provider for the given model. An empty model selects
+// ANTHROPIC_MODEL or the built-in default.
+func NewClaude(model string) *Claude {
+	name := ProviderName
+	if model == "" {
+		model = os.Getenv("ANTHROPIC_MODEL")
+	} else {
+		name += ":" + model
+	}
 	return &Claude{
+		name:    name,
 		apiKey:  os.Getenv("ANTHROPIC_API_KEY"),
-		model:   os.Getenv("ANTHROPIC_MODEL"),
+		model:   model,
 		timeout: defaultTimeout,
 	}
 }
 
+// Name returns the provider name, followed by the model when one was requested
+// explicitly, so that several models of one provider stay distinct.
 func (p *Claude) Name() string {
-	return ProviderName
+	return p.name
 }
 
 func (p *Claude) IsAvailable() bool {

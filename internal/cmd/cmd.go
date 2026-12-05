@@ -75,8 +75,8 @@ func NewCommitCommand(ctx context.Context, f *cmdutil.Factory) *cobra.Command {
 	flags := cmd.Flags()
 
 	flags.StringSlice("providers", []string{"claude", "openai", "gemini"},
-		"Providers to use (claude|openai|gemini|local).")
-	flags.Duration("timeout", 5*time.Second,
+		"Providers to use (claude|openai|gemini|local), optionally with a model (gemini:model).")
+	flags.Duration("timeout", 10*time.Second,
 		"API timeout.")
 	flags.String("prompt", "",
 		"Custom prompt template.")

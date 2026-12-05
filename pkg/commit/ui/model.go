@@ -2,6 +2,8 @@ package ui
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/key"
@@ -103,7 +105,8 @@ func buildListItems(suggestions map[string]string) []list.Item {
 	var items []list.Item
 
 	// Add AI suggestions
-	for provider, message := range suggestions {
+	for _, provider := range slices.Sorted(maps.Keys(suggestions)) {
+		message := suggestions[provider]
 		lines := strings.Split(strings.TrimSpace(message), "\n")
 		// Clean up empty lines at the end
 		for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1]) == "" {

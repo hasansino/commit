@@ -25,21 +25,35 @@ const (
 )
 
 type Gemini struct {
+	name    string
 	apiKey  string
 	model   string
 	client  *genai.Client
 	timeout time.Duration
 }
 
-func NewGemini() *Gemini {
+// NewGemini creates a provider for the given model. An empty model selects
+// GEMINI_MODEL or the built-in default.
+func NewGemini(model string) *Gemini {
+	name := ProviderName
+	if model == "" {
+		model = os.Getenv("GEMINI_MODEL")
+	} else {
+		name += ":" + model
+	}
 	return &Gemini{
+		name:    name,
 		apiKey:  os.Getenv("GEMINI_API_KEY"),
-		model:   os.Getenv("GEMINI_MODEL"),
+		model:   model,
 		timeout: defaultTimeout,
 	}
 }
 
-func (p *Gemini) Name() string { return ProviderName }
+// Name returns the provider name, followed by the model when one was requested
+// explicitly, so that several models of one provider stay distinct.
+func (p *Gemini) Name() string {
+	return p.name
+}
 
 func (p *Gemini) IsAvailable() bool {
 	return p.apiKey != ""

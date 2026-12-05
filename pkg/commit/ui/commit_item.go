@@ -11,12 +11,16 @@ type CommitItem struct {
 	lines    []string
 }
 
-// Title returns the title of the item (provider name)
+// Title returns the title of the item: the provider name and the model, if requested
 func (i CommitItem) Title() string {
 	if i.provider == ProviderManual {
 		return ManualOptionTitle
 	}
-	return strings.ToTitle(i.provider)
+	name, model, hasModel := strings.Cut(i.provider, ":")
+	if !hasModel {
+		return strings.ToTitle(name)
+	}
+	return strings.ToTitle(name) + " (" + model + ")"
 }
 
 // Description returns the description (shows all lines for multi-line messages)

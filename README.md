@@ -30,17 +30,26 @@ Download the latest binary from the [releases page](https://github.com/hasansino
 
 ## Features
 
-- Dry-run mode
-- Generates messages according to conventional commits specification
-- Generates commit messages using cloud providers (claude, openai, gemini) or a local GGUF model
-- Supports multi-line commit messages
-- Exclude/include specific file patterns and use global gitignore
-- Customizable commit message prompt templates
-- Configurable maximum diff size to include in prompts
-- Supports semantic versioning tag (major, minor, patch) incrementation and push
-- Option to push the current branch to the same-named remote branch after committing
-- Native Git signing according to user configuration (OpenPGP, SSH, or X.509)
-- Detects JIRA issue keys in branch name and adds them to commit message
+### Message generation
+
+- **Cloud or local:** Claude, OpenAI, Gemini, or a local GGUF model
+- **Several models at once:** compare suggestions, e.g. two Gemini models side by side
+- **Conventional Commits:** single-line or multi-line messages
+- **Your prompt:** custom prompt templates and a configurable diff size limit
+
+### Staging
+
+- **Include or exclude** files by pattern
+- **Global gitignore** support
+- **Already staged changes** are committed exactly as staged
+
+### Git workflow
+
+- **Native signing** with your Git configuration: OpenPGP, SSH, or X.509
+- **Dry run** to preview without committing
+- **Push** the current branch after committing
+- **Semver tags:** bump major, minor, or patch, and push the tag
+- **Jira keys** from the branch name are added to the message
 
 ## Demo
 
@@ -71,10 +80,10 @@ Flags:
       --max-diff-size-bytes int     Maximum diff size in bytes to include in prompts. (default 65536)
       --multi-line                  Use multi-line commit messages.
       --prompt string               Custom prompt template.
-      --providers strings           Providers to use (claude|openai|gemini|local). (default [claude,openai,gemini])
+      --providers strings           Providers to use (claude|openai|gemini|local), optionally with a model (gemini:model). (default [claude,openai,gemini])
       --push                        Push the current branch to the same-named remote branch after committing.
       --tag string                  Create and increment semver tag part (major|minor|patch).
-      --timeout duration            API timeout. (default 5s)
+      --timeout duration            API timeout. (default 10s)
       --use-global-gitignore        Use global gitignore. (default true)
 
 Use "commit [command] --help" for more information about a command.
@@ -113,6 +122,18 @@ Cloud providers require the corresponding API key:
 - OPENAI_MODEL (optional, defaults to "gpt-6-luna")
 - GEMINI_API_KEY
 - GEMINI_MODEL (optional, defaults to "gemini-3.5-flash-lite")
+
+### Multiple models
+
+Add a model to a cloud provider as `provider:model`. Repeat the provider to get a
+suggestion from each model:
+
+```bash
+commit --providers=gemini:gemini-3.5-flash-lite,gemini:gemini-3.8-flash,claude
+```
+
+A provider without a model uses its `*_MODEL` variable or the default. The list can
+also be set with `COMMIT_PROVIDERS`. Slower models may need a longer `--timeout`.
 
 ### Free usage with Gemini API
 
@@ -166,8 +187,39 @@ Local provider environment variables:
 - `LOCAL_MAX_TOKENS`: maximum generated tokens (default `64`)
 - `HF_TOKEN`: optional Hugging Face token for a private `LOCAL_MODEL` URL
 
-### Custom Prompt Variables
+### Custom prompt
 
-- {diff}: git diff of the changes to be committed
-- {files}: list of changed files
-- {branch}: current git branch name
+`--prompt` (or `COMMIT_PROMPT`) replaces the
+[built-in prompt](pkg/commit/prompt.md) with your own text. All providers receive
+the same prompt. Before sending it, `commit` replaces these placeholders:
+
+| Placeholder | Replaced with                                                    |
+| ----------- | ---------------------------------------------------------------- |
+| `{diff}`    | The staged diff, limited to `--max-diff-size-bytes`              |
+| `{files}`   | The staged file paths, separated by commas                       |
+| `{branch}`  | The current branch name, or `HEAD` when no branch is checked out |
+
+A diff over the size limit is shortened to excerpts from each file, with the
+number of added and removed lines.
+
+The prompt is passed as text, not as a file path. To keep it in a file, read it in
+the shell:
+
+```bash
+commit --prompt="$(cat .commit-prompt.md)"
+```
+
+Example prompt:
+
+```text
+Write a conventional commit message for these changes.
+Output only the message.
+
+Branch: {branch}
+Files: {files}
+
+{diff}
+```
+
+A custom prompt replaces the built-in format rules, so `--multi-line` has no
+effect. State the format you want in the prompt.
